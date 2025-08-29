@@ -1,0 +1,6 @@
+name: btop
+description: "Advanced resource monitor for the terminal (htop alternative)"
+default: brew_formula
+installs:
+  - type: brew_formula
+    name: btop

@@ -33,7 +33,7 @@ class DMGInstall(BaseModel):
 
 class ManualInstall(BaseModel):
     type: InstallType = InstallType.MANUAL
-    script: str  # path to shell script or command
+    script: str
     args: Optional[List[str]] = None
 
 
@@ -46,15 +46,17 @@ InstallMethod = Union[BrewFormula, BrewCask, MacAppStore, DMGInstall, ManualInst
 
 class Package(BaseModel):
     name: str
-    prefer: Optional[InstallType] = None
+    prefer: Optional[InstallType] = None  # Either prefer...
+    install_override: Optional[InstallMethod] = None  # ...or install_override
     override: Optional[Path] = None
-    install: Optional[InstallMethod] = None
 
     class Config:
         extra = "forbid"
 
     @field_validator("prefer")
-    def validate_prefer(cls, v):
+    def validate_prefer(cls, v, info):
+        if v is not None and info.data.get("install_override") is not None:
+            raise ValueError("Cannot have both prefer and install_override")
         return v
 
 

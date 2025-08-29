@@ -1,23 +1,24 @@
 packages:
-  - name: Zed
-    install:
-      type: brew_cask
-      name: zed
-
-  - name: Zen Browser
-    install:
-      type: dmg
-      url: https://example.com/ZenBrowser.dmg
-      app: Zen.app
-
-  - name: Ghostty
-    install:
-      type: manual
-      script: ./install_ghostty.sh
-      args:
-        - "--quiet"
-
-  - name: MacMon
-    install:
-      type: brew_formula
-      name: macmon
+- name: bottom
+  prefer: brew_formula
+- name: btop
+- name: macmon
+  prefer: brew_formula
+- name: mas
+  prefer: brew_formula
+- name: nmap
+  prefer: brew_formula
+- name: python@3.13
+  prefer: brew_formula
+- name: uv
+  prefer: brew_formula
+- name: Elmedia Video Player
+  prefer: macstore
+- name: iMovie
+  prefer: macstore
+- name: Keynote
+  prefer: macstore
+- name: Numbers
+  prefer: macstore
+- name: Pages
+  prefer: macstore
