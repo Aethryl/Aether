@@ -3,6 +3,7 @@ from typing import List, Optional, Union
 
 from pydantic import BaseModel, HttpUrl, field_validator
 
+from .script_schema import InstallScript, UninstallScript
 from .state_schema import InstallType
 
 # -----------------------------
@@ -33,8 +34,8 @@ class DMGInstall(BaseModel):
 
 class ManualInstall(BaseModel):
     type: InstallType = InstallType.MANUAL
-    script: str
-    args: Optional[List[str]] = None
+    install: InstallScript
+    uninstall: Optional[UninstallScript] = None
 
 
 InstallMethod = Union[BrewFormula, BrewCask, MacAppStore, DMGInstall, ManualInstall]

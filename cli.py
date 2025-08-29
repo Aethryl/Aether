@@ -33,29 +33,38 @@ def scroll_exists(package_name: str) -> bool:
 
 
 @app.command()
-def init():
+def sync(
+    verbose: bool = typer.Option(
+        False,
+        "--verbose",
+        "-v",
+        help="Show detailed output including missing scroll warnings",
+    ),
+):
     """
-    Initialize Aether:
-    - Bootstrap state.json
-    - Generate aether.yaml with package names
-    - Validate that a scroll exists for each package
+    Synchronize Aether with desired state:
+    - Refresh state.json from current system
+    - Compare aether.yaml (desired) with current state
+    - Install missing packages (dry-run)
+    - Report on missing scroll files (with --verbose)
     """
     state_file = get_state_file()
     config_file = get_config_file()
 
-    # 1️⃣ Bootstrap state.json
+    # 1️⃣ Always refresh state.json from current system
+    if state_file.exists():
+        typer.echo("🔄 Refreshing state from current system...")
+        state_file.unlink()  # Remove existing state to force refresh
+
     bootstrap_state()
 
-    # 2️⃣ Load state
+    # 2️⃣ Load current state
     with open(state_file, "r") as f:
         state_data = json.load(f)
 
     apps = state_data.get("apps", {})
 
-    # 3️⃣ Collect packages and mark managed_by_aether
-    packages = []
-    missing_scrolls = []
-
+    # 3️⃣ Mark manageable packages as managed by Aether
     for name, info in apps.items():
         if info["install_type"] in [
             InstallType.BREW_FORMULA,
@@ -63,28 +72,88 @@ def init():
             InstallType.MACSTORE,
         ]:
             info["managed_by_aether"] = True
-            if scroll_exists(name):
-                packages.append({"name": name})
-            else:
-                packages.append({"name": name, "prefer": info["install_type"]})
-                missing_scrolls.append(name)
 
-    # 4️⃣ Write aether.yaml
-    if not config_file.exists():
-        config_file.parent.mkdir(parents=True, exist_ok=True)
-        yaml.dump({"packages": packages}, config_file.open("w"), sort_keys=False)
-        typer.echo(f"✅ Created {config_file} with {len(packages)} packages")
-    else:
-        typer.echo(f"⚠️ {config_file} already exists. Skipping YAML creation.")
-
-    # 5️⃣ Update state.json
+    # 4️⃣ Update state.json with managed_by_aether flags
     with open(state_file, "w") as f:
         json.dump({"apps": apps}, f, indent=2)
-    typer.echo("✅ Updated state.json with managed_by_aether flags")
 
-    # 6️⃣ Report missing scrolls
-    if missing_scrolls:
-        typer.echo(f"⚠️ Missing scroll files for: {', '.join(missing_scrolls)}")
+    # 5️⃣ Load desired state from aether.yaml
+    desired_packages = {}
+    packages_to_install = []
+
+    if not config_file.exists():
+        # First run - create aether.yaml from current system
+        packages = []
+        missing_scrolls = []
+        for name, info in apps.items():
+            if info.get("managed_by_aether", False):
+                if scroll_exists(name):
+                    packages.append({"name": name})
+                else:
+                    packages.append({"name": name, "prefer": info["install_type"]})
+                    missing_scrolls.append(name)
+
+        config_file.parent.mkdir(parents=True, exist_ok=True)
+        with open(config_file, "w") as f:
+            yaml.dump({"packages": packages}, f, sort_keys=False)
+
+        typer.echo(
+            f"✅ Created {config_file} with {len(packages)} packages from current system"
+        )
+
+        # Report on missing scrolls for first run (only in verbose mode)
+        if missing_scrolls and verbose:
+            typer.echo(f"⚠️ Missing scroll files for: {', '.join(missing_scrolls)}")
+    else:
+        # Load existing desired state
+        with open(config_file, "r") as f:
+            config_data = yaml.safe_load(f)
+            for pkg in config_data.get("packages", []):
+                desired_packages[pkg["name"]] = pkg
+
+        # 6️⃣ Compare desired vs current state
+        missing_scrolls = []
+        for pkg_name, pkg_config in desired_packages.items():
+            if pkg_name not in apps:
+                # Package is desired but not installed
+                packages_to_install.append(pkg_name)
+
+            # Check for missing scroll
+            if not scroll_exists(pkg_name):
+                missing_scrolls.append(pkg_name)
+
+        # 7️⃣ Install missing packages (dry-run)
+        if packages_to_install:
+            typer.echo(f"📦 Found {len(packages_to_install)} packages to install:")
+            for pkg_name in packages_to_install:
+                pkg_config = desired_packages[pkg_name]
+                prefer = pkg_config.get("prefer", "brew_formula")
+                typer.echo(f"   • {pkg_name} (via {prefer}) [DRY RUN]")
+            typer.echo("\n💡 Run with --install flag to actually install packages")
+        else:
+            typer.echo("✅ All desired packages are already installed")
+
+        # 8️⃣ Report on missing scrolls (only in verbose mode)
+        if missing_scrolls and verbose:
+            typer.echo(f"⚠️ Missing scroll files for: {', '.join(missing_scrolls)}")
+
+    typer.echo("✅ State synchronization complete")
+
+
+@app.command()
+def init(
+    verbose: bool = typer.Option(
+        False,
+        "--verbose",
+        "-v",
+        help="Show detailed output including missing scroll warnings",
+    ),
+):
+    """
+    Initialize Aether (alias for sync command).
+    Kept for backward compatibility.
+    """
+    sync(verbose=verbose)
 
 
 @app.command("validate-scroll")
@@ -103,7 +172,7 @@ def validate_scroll(scroll_name: str):
         data = yaml.safe_load(f)
 
     try:
-        scroll = Scroll.model_validate(data)
+        Scroll.model_validate(data)
         typer.echo(f"✅ Scroll '{scroll_name}' is valid")
     except ValidationError as e:
         typer.echo(f"❌ Scroll '{scroll_name}' validation failed:\n{e}")

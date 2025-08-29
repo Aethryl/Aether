@@ -17,28 +17,83 @@
 
 ## Quickstart
 
+### Installation
+
 Get the package through Pip:
 
-```
+```bash
 pip install aether-cli
 ```
 
-WIP
-⸻
+### Initialize Aether
 
-Example aether.yaml
+Run the sync command to initialize Aether with your current system:
 
+```bash
+aether sync
+```
+
+This will:
+- Scan your system for installed packages
+- Create an `aether.yaml` file with your current setup
+- Set up state tracking in `state.json`
+
+### Example Configuration
+
+Example `aether.yaml`:
+
+```yaml
 packages:
   - name: btop
   - name: bottom
     prefer: brew_formula
   - name: macmon
     prefer: brew_formula
+```
 
-	•	Packages with a scroll only need the name.
-	•	Use prefer or install_override for packages without a scroll.
+- **Packages with a scroll** only need the `name`
+- **Packages without a scroll** use `prefer` to specify install method
+- **Supported install methods**: `brew_formula`, `brew_cask`, `macstore`, `dmg`, `manual`
 
-⸻
+### Commands
+
+- **`aether sync`** - Synchronize your system with the desired state in `aether.yaml`
+- **`aether sync --verbose`** - Show detailed output including missing scroll warnings
+- **`aether validate-scroll <name>`** - Validate a specific scroll file
+
+### Verbose Mode
+
+By default, Aether hides technical warnings to keep output clean. Use `--verbose` or `-v` to see detailed information:
+
+```bash
+aether sync --verbose
+# Shows missing scroll files and other technical details
+```
+
+### User Experience
+
+Aether prioritizes clean, friendly output for easy adoption:
+
+**Default output (clean):**
+```bash
+$ aether sync
+🔄 Refreshing state from current system...
+✅ All desired packages are already installed
+✅ State synchronization complete
+```
+
+**Verbose output (detailed):**
+```bash
+$ aether sync --verbose
+🔄 Refreshing state from current system...
+✅ All desired packages are already installed
+⚠️ Missing scroll files for: htop, tree, mas, nmap, ...
+✅ State synchronization complete
+```
+
+This approach makes Aether approachable for new users while providing detailed information when needed.
+
+---
 
 Contributing
 
