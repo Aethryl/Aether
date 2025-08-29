@@ -1,0 +1,23 @@
+packages:
+  - name: Zed
+    install:
+      type: brew_cask
+      name: zed
+
+  - name: Zen Browser
+    install:
+      type: dmg
+      url: https://example.com/ZenBrowser.dmg
+      app: Zen.app
+
+  - name: Ghostty
+    install:
+      type: manual
+      script: ./install_ghostty.sh
+      args:
+        - "--quiet"
+
+  - name: MacMon
+    install:
+      type: brew_formula
+      name: macmon
