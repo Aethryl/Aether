@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 from pathlib import Path
 
 import typer
@@ -30,6 +31,113 @@ def get_config_file() -> Path:
 
 def scroll_exists(package_name: str) -> bool:
     return (SCROLLS_DIR / f"{package_name}.yaml").exists()
+
+
+def run_command(cmd: list[str], description: str = "") -> bool:
+    """
+    Run a command and return success status.
+
+    Args:
+        cmd: Command and arguments as a list
+        description: Description for error messages
+
+    Returns:
+        True if command succeeded, False otherwise
+    """
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        return True
+    except subprocess.CalledProcessError as e:
+        typer.echo(f"❌ Failed to {description}: {e.stderr.strip()}")
+        return False
+    except FileNotFoundError:
+        typer.echo(f"❌ Command not found: {cmd[0]}")
+        return False
+
+
+def install_package(pkg_name: str, install_type: str, pkg_config: dict) -> bool:
+    """
+    Install a package based on its install type.
+
+    Args:
+        pkg_name: Name of the package
+        install_type: Installation method (brew_formula, brew_cask, macstore)
+        pkg_config: Package configuration from aether.yaml
+
+    Returns:
+        True if installation succeeded, False otherwise
+    """
+    if install_type == InstallType.BREW_FORMULA:
+        # Check if already installed to avoid unnecessary reinstalls
+        check_result = subprocess.run(
+            ["brew", "list", pkg_name], capture_output=True, text=True
+        )
+        if check_result.returncode == 0:
+            typer.echo(f"     ℹ️ {pkg_name} is already installed")
+            return True
+
+        return run_command(["brew", "install", pkg_name], f"install {pkg_name}")
+    elif install_type == InstallType.BREW_CASK:
+        # Check if already installed to avoid unnecessary reinstalls
+        check_result = subprocess.run(
+            ["brew", "list", "--cask", pkg_name], capture_output=True, text=True
+        )
+        if check_result.returncode == 0:
+            typer.echo(f"     ℹ️ {pkg_name} is already installed")
+            return True
+
+        return run_command(
+            ["brew", "install", "--cask", pkg_name], f"install {pkg_name}"
+        )
+    elif install_type == InstallType.MACSTORE:
+        # For Mac App Store apps, we need the app_id
+        # This would require scroll support or manual configuration
+        typer.echo(f"⚠️ Mac App Store installation not yet implemented for {pkg_name}")
+        return False
+    else:
+        typer.echo(f"⚠️ Unsupported install type: {install_type}")
+        return False
+
+
+def uninstall_package(pkg_name: str, install_type: str) -> bool:
+    """
+    Uninstall a package based on its install type.
+
+    Args:
+        pkg_name: Name of the package
+        install_type: Installation method
+
+    Returns:
+        True if uninstallation succeeded, False otherwise
+    """
+    if install_type == InstallType.BREW_FORMULA:
+        # Check if package is actually installed
+        check_result = subprocess.run(
+            ["brew", "list", pkg_name], capture_output=True, text=True
+        )
+        if check_result.returncode != 0:
+            typer.echo(f"     ℹ️ {pkg_name} is not installed")
+            return True
+
+        return run_command(["brew", "uninstall", pkg_name], f"uninstall {pkg_name}")
+    elif install_type == InstallType.BREW_CASK:
+        # Check if cask is actually installed
+        check_result = subprocess.run(
+            ["brew", "list", "--cask", pkg_name], capture_output=True, text=True
+        )
+        if check_result.returncode != 0:
+            typer.echo(f"     ℹ️ {pkg_name} is not installed")
+            return True
+
+        return run_command(
+            ["brew", "uninstall", "--cask", pkg_name], f"uninstall {pkg_name}"
+        )
+    elif install_type == InstallType.MACSTORE:
+        typer.echo(f"⚠️ Mac App Store uninstallation not yet implemented for {pkg_name}")
+        return False
+    else:
+        typer.echo(f"⚠️ Unsupported install type: {install_type}")
+        return False
 
 
 @app.command()
@@ -194,11 +302,28 @@ def sync(
                 typer.echo(f"   • {pkg_name} (via {prefer}) [DRY RUN]")
         else:
             typer.echo(f"📦 Installing {len(packages_to_install)} packages:")
-            for pkg_name in packages_to_install:
+            install_success = 0
+            for i, pkg_name in enumerate(packages_to_install, 1):
                 pkg_config = desired_packages[pkg_name]
                 prefer = pkg_config.get("prefer", "brew_formula")
-                typer.echo(f"   • {pkg_name} (via {prefer})")
-                # TODO: Implement actual installation logic
+                typer.echo(
+                    f"   [{i}/{len(packages_to_install)}] Installing {pkg_name} (via {prefer})..."
+                )
+
+                if install_package(pkg_name, prefer, pkg_config):
+                    typer.echo(f"     ✅ Successfully installed {pkg_name}")
+                    install_success += 1
+                else:
+                    typer.echo(f"     ❌ Failed to install {pkg_name}")
+
+            if install_success == len(packages_to_install):
+                typer.echo(
+                    f"📦 Installation complete: All {install_success} packages installed successfully"
+                )
+            else:
+                typer.echo(
+                    f"📦 Installation complete: {install_success}/{len(packages_to_install)} successful"
+                )
 
     if packages_to_uninstall:
         if dry_run:
@@ -208,10 +333,28 @@ def sync(
                 typer.echo(f"   • {pkg_name} ({app_info['install_type']}) [DRY RUN]")
         else:
             typer.echo(f"🗑️ Uninstalling {len(packages_to_uninstall)} packages:")
-            for pkg_name in packages_to_uninstall:
+            uninstall_success = 0
+            for i, pkg_name in enumerate(packages_to_uninstall, 1):
                 app_info = apps[pkg_name]
-                typer.echo(f"   • {pkg_name} ({app_info['install_type']})")
-                # TODO: Implement actual uninstallation logic
+                install_type = app_info["install_type"]
+                typer.echo(
+                    f"   [{i}/{len(packages_to_uninstall)}] Uninstalling {pkg_name} ({install_type})..."
+                )
+
+                if uninstall_package(pkg_name, install_type):
+                    typer.echo(f"     ✅ Successfully uninstalled {pkg_name}")
+                    uninstall_success += 1
+                else:
+                    typer.echo(f"     ❌ Failed to uninstall {pkg_name}")
+
+            if uninstall_success == len(packages_to_uninstall):
+                typer.echo(
+                    f"🗑️ Uninstallation complete: All {uninstall_success} packages uninstalled successfully"
+                )
+            else:
+                typer.echo(
+                    f"🗑️ Uninstallation complete: {uninstall_success}/{len(packages_to_uninstall)} successful"
+                )
 
     if packages_to_install or packages_to_uninstall:
         if dry_run:

@@ -50,6 +50,7 @@ This will:
 - Install packages missing from your system
 - Uninstall packages not in your `aether.yaml`
 - Keep your system synchronized with your configuration
+- Actually execute the changes (use `--dry-run` to preview first)
 
 ### Example Configuration
 
@@ -71,10 +72,16 @@ packages:
 ### Commands
 
 - **`aether init`** - Bootstrap configuration from your current system
-- **`aether sync`** - Synchronize system to match desired state (install/uninstall)
+- **`aether sync`** - Synchronize system to match desired state (install/uninstall packages)
 - **`aether sync --dry-run`** - Preview changes without actually installing/uninstalling
 - **`aether init --verbose`** / **`aether sync --verbose`** - Show detailed output including missing scroll warnings
 - **`aether validate-scroll <name>`** - Validate a specific scroll file
+
+### Supported Package Managers
+
+- **Homebrew Formulas** (`brew_formula`) - Command-line tools and libraries
+- **Homebrew Casks** (`brew_cask`) - Desktop applications
+- **Mac App Store** (`macstore`) - Mac App Store applications (detection only, installation coming soon)
 
 ### Preview and Verbose Modes
 
@@ -128,12 +135,27 @@ $ aether sync --dry-run
 ```bash
 $ aether sync
 🔄 Refreshing state from current system...
-📦 Installing 1 packages:
-   • htop (via brew_formula)
+📦 Installing 2 packages:
+   [1/2] Installing htop (via brew_formula)...
+     ✅ Successfully installed htop
+   [2/2] Installing visual-studio-code (via brew_cask)...
+     ✅ Successfully installed visual-studio-code
+📦 Installation complete: All 2 packages installed successfully
+
 🗑️ Uninstalling 1 packages:
-   • old-app (brew_formula)
+   [1/1] Uninstalling old-app (brew_formula)...
+     ✅ Successfully uninstalled old-app
+🗑️ Uninstallation complete: All 1 packages uninstalled successfully
 ✅ Synchronization complete
 ```
+
+### Installation Features
+
+- **Progress tracking** - Shows `[1/3]` style progress for multiple packages
+- **Duplicate detection** - Skips packages that are already installed
+- **Error handling** - Continues with other packages if one fails
+- **Success reporting** - Clear summary of what was accomplished
+- **Safe operations** - Checks package existence before attempting operations
 
 This approach makes Aether approachable for new users while providing detailed information when needed.
 
