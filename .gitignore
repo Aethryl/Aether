@@ -13,4 +13,4 @@ wheels/
 
 # project-specific files
 aether.yaml
-state.yaml
+state.json
