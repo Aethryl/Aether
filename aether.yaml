@@ -12,7 +12,6 @@ packages:
     prefer: brew_formula
   - name: uv
     prefer: brew_formula
-
   - name: Elmedia Video Player
     prefer: macstore
   - name: iMovie

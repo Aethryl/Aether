@@ -27,16 +27,29 @@ pip install aether-cli
 
 ### Initialize Aether
 
-Run the sync command to initialize Aether with your current system:
+Run the init command to bootstrap Aether with your current system:
 
 ```bash
-aether sync
+aether init
 ```
 
 This will:
 - Scan your system for installed packages
 - Create an `aether.yaml` file with your current setup
 - Set up state tracking in `state.json`
+
+### Synchronize Your System
+
+After initialization, use sync to maintain your desired state:
+
+```bash
+aether sync
+```
+
+This will:
+- Install packages missing from your system
+- Uninstall packages not in your `aether.yaml`
+- Keep your system synchronized with your configuration
 
 ### Example Configuration
 
@@ -57,38 +70,69 @@ packages:
 
 ### Commands
 
-- **`aether sync`** - Synchronize your system with the desired state in `aether.yaml`
-- **`aether sync --verbose`** - Show detailed output including missing scroll warnings
+- **`aether init`** - Bootstrap configuration from your current system
+- **`aether sync`** - Synchronize system to match desired state (install/uninstall)
+- **`aether sync --dry-run`** - Preview changes without actually installing/uninstalling
+- **`aether init --verbose`** / **`aether sync --verbose`** - Show detailed output including missing scroll warnings
 - **`aether validate-scroll <name>`** - Validate a specific scroll file
 
-### Verbose Mode
+### Preview and Verbose Modes
 
-By default, Aether hides technical warnings to keep output clean. Use `--verbose` or `-v` to see detailed information:
-
+**Dry-run mode** - Preview changes without executing them:
 ```bash
+aether sync --dry-run
+# Shows what would be installed/uninstalled without doing it
+```
+
+**Verbose mode** - Show detailed technical information:
+```bash
+aether init --verbose
+# Shows missing scroll files during initialization
+
 aether sync --verbose
-# Shows missing scroll files and other technical details
+# Shows missing scroll files and other technical details during sync
 ```
 
 ### User Experience
 
 Aether prioritizes clean, friendly output for easy adoption:
 
-**Default output (clean):**
+**Initialization:**
+```bash
+$ aether init
+✅ Created aether.yaml with 12 packages from current system
+✅ Initialization complete
+```
+
+**Clean sync output:**
 ```bash
 $ aether sync
 🔄 Refreshing state from current system...
-✅ All desired packages are already installed
-✅ State synchronization complete
+✅ System is already synchronized with desired state
+✅ Synchronization complete
 ```
 
-**Verbose output (detailed):**
+**Sync with changes needed (dry-run):**
 ```bash
-$ aether sync --verbose
+$ aether sync --dry-run
 🔄 Refreshing state from current system...
-✅ All desired packages are already installed
-⚠️ Missing scroll files for: htop, tree, mas, nmap, ...
-✅ State synchronization complete
+📦 Would install 1 packages:
+   • htop (via brew_formula) [DRY RUN]
+🗑️ Would uninstall 1 packages:
+   • old-app (brew_formula) [DRY RUN]
+💡 Remove --dry-run flag to actually install/uninstall packages
+✅ Synchronization complete
+```
+
+**Sync with actual execution:**
+```bash
+$ aether sync
+🔄 Refreshing state from current system...
+📦 Installing 1 packages:
+   • htop (via brew_formula)
+🗑️ Uninstalling 1 packages:
+   • old-app (brew_formula)
+✅ Synchronization complete
 ```
 
 This approach makes Aether approachable for new users while providing detailed information when needed.

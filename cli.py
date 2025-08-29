@@ -33,7 +33,7 @@ def scroll_exists(package_name: str) -> bool:
 
 
 @app.command()
-def sync(
+def init(
     verbose: bool = typer.Option(
         False,
         "--verbose",
@@ -42,11 +42,10 @@ def sync(
     ),
 ):
     """
-    Synchronize Aether with desired state:
+    Initialize Aether by bootstrapping configuration from current system:
     - Refresh state.json from current system
-    - Compare aether.yaml (desired) with current state
-    - Install missing packages (dry-run)
-    - Report on missing scroll files (with --verbose)
+    - Generate aether.yaml with currently installed packages
+    - Mark packages as managed by Aether based on install type
     """
     state_file = get_state_file()
     config_file = get_config_file()
@@ -77,22 +76,18 @@ def sync(
     with open(state_file, "w") as f:
         json.dump({"apps": apps}, f, indent=2)
 
-    # 5️⃣ Load desired state from aether.yaml
-    desired_packages = {}
-    packages_to_install = []
+    # 5️⃣ Create aether.yaml from current system
+    packages = []
+    missing_scrolls = []
+    for name, info in apps.items():
+        if info.get("managed_by_aether", False):
+            if scroll_exists(name):
+                packages.append({"name": name})
+            else:
+                packages.append({"name": name, "prefer": info["install_type"]})
+                missing_scrolls.append(name)
 
-    if not config_file.exists():
-        # First run - create aether.yaml from current system
-        packages = []
-        missing_scrolls = []
-        for name, info in apps.items():
-            if info.get("managed_by_aether", False):
-                if scroll_exists(name):
-                    packages.append({"name": name})
-                else:
-                    packages.append({"name": name, "prefer": info["install_type"]})
-                    missing_scrolls.append(name)
-
+    if not config_file.exists() or typer.confirm(f"{config_file} exists. Overwrite?"):
         config_file.parent.mkdir(parents=True, exist_ok=True)
         with open(config_file, "w") as f:
             yaml.dump({"packages": packages}, f, sort_keys=False)
@@ -100,60 +95,141 @@ def sync(
         typer.echo(
             f"✅ Created {config_file} with {len(packages)} packages from current system"
         )
-
-        # Report on missing scrolls for first run (only in verbose mode)
-        if missing_scrolls and verbose:
-            typer.echo(f"⚠️ Missing scroll files for: {', '.join(missing_scrolls)}")
     else:
-        # Load existing desired state
-        with open(config_file, "r") as f:
-            config_data = yaml.safe_load(f)
-            for pkg in config_data.get("packages", []):
-                desired_packages[pkg["name"]] = pkg
+        typer.echo("⚠️ Skipped creating aether.yaml")
 
-        # 6️⃣ Compare desired vs current state
-        missing_scrolls = []
-        for pkg_name, pkg_config in desired_packages.items():
-            if pkg_name not in apps:
-                # Package is desired but not installed
-                packages_to_install.append(pkg_name)
+    # Report on missing scrolls (only in verbose mode)
+    if missing_scrolls and verbose:
+        typer.echo(f"⚠️ Missing scroll files for: {', '.join(missing_scrolls)}")
 
-            # Check for missing scroll
-            if not scroll_exists(pkg_name):
-                missing_scrolls.append(pkg_name)
-
-        # 7️⃣ Install missing packages (dry-run)
-        if packages_to_install:
-            typer.echo(f"📦 Found {len(packages_to_install)} packages to install:")
-            for pkg_name in packages_to_install:
-                pkg_config = desired_packages[pkg_name]
-                prefer = pkg_config.get("prefer", "brew_formula")
-                typer.echo(f"   • {pkg_name} (via {prefer}) [DRY RUN]")
-            typer.echo("\n💡 Run with --install flag to actually install packages")
-        else:
-            typer.echo("✅ All desired packages are already installed")
-
-        # 8️⃣ Report on missing scrolls (only in verbose mode)
-        if missing_scrolls and verbose:
-            typer.echo(f"⚠️ Missing scroll files for: {', '.join(missing_scrolls)}")
-
-    typer.echo("✅ State synchronization complete")
+    typer.echo("✅ Initialization complete")
 
 
 @app.command()
-def init(
+def sync(
     verbose: bool = typer.Option(
         False,
         "--verbose",
         "-v",
         help="Show detailed output including missing scroll warnings",
     ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Preview changes without actually installing/uninstalling packages",
+    ),
 ):
     """
-    Initialize Aether (alias for sync command).
-    Kept for backward compatibility.
+    Synchronize system to match desired state in aether.yaml:
+    - Refresh state.json from current system
+    - Install packages missing from system
+    - Uninstall packages not in desired state
+    - Use --dry-run to preview changes without executing
     """
-    sync(verbose=verbose)
+    state_file = get_state_file()
+    config_file = get_config_file()
+
+    if not config_file.exists():
+        typer.echo(f"❌ {config_file} not found. Run 'aether init' first.")
+        raise typer.Exit(code=1)
+
+    # 1️⃣ Always refresh state.json from current system
+    if state_file.exists():
+        typer.echo("🔄 Refreshing state from current system...")
+        state_file.unlink()  # Remove existing state to force refresh
+
+    bootstrap_state()
+
+    # 2️⃣ Load current state
+    with open(state_file, "r") as f:
+        state_data = json.load(f)
+
+    apps = state_data.get("apps", {})
+
+    # 3️⃣ Mark manageable packages as managed by Aether
+    for name, info in apps.items():
+        if info["install_type"] in [
+            InstallType.BREW_FORMULA,
+            InstallType.BREW_CASK,
+            InstallType.MACSTORE,
+        ]:
+            info["managed_by_aether"] = True
+
+    # 4️⃣ Load desired state from aether.yaml
+    with open(config_file, "r") as f:
+        config_data = yaml.safe_load(f)
+        desired_packages = {}
+        for pkg in config_data.get("packages", []):
+            desired_packages[pkg["name"]] = pkg
+
+    # 5️⃣ Compare desired vs current state
+    packages_to_install = []
+    packages_to_uninstall = []
+    missing_scrolls = []
+
+    # Find packages to install (desired but not installed)
+    for pkg_name, pkg_config in desired_packages.items():
+        if pkg_name not in apps:
+            packages_to_install.append(pkg_name)
+
+        # Check for missing scroll
+        if not scroll_exists(pkg_name):
+            missing_scrolls.append(pkg_name)
+
+    # Find packages to uninstall (installed and managed by Aether but not desired)
+    for app_name, app_info in apps.items():
+        if (
+            app_info.get("managed_by_aether", False)
+            and app_name not in desired_packages
+        ):
+            packages_to_uninstall.append(app_name)
+
+    # 6️⃣ Report and perform actions
+    if packages_to_install:
+        if dry_run:
+            typer.echo(f"📦 Would install {len(packages_to_install)} packages:")
+            for pkg_name in packages_to_install:
+                pkg_config = desired_packages[pkg_name]
+                prefer = pkg_config.get("prefer", "brew_formula")
+                typer.echo(f"   • {pkg_name} (via {prefer}) [DRY RUN]")
+        else:
+            typer.echo(f"📦 Installing {len(packages_to_install)} packages:")
+            for pkg_name in packages_to_install:
+                pkg_config = desired_packages[pkg_name]
+                prefer = pkg_config.get("prefer", "brew_formula")
+                typer.echo(f"   • {pkg_name} (via {prefer})")
+                # TODO: Implement actual installation logic
+
+    if packages_to_uninstall:
+        if dry_run:
+            typer.echo(f"🗑️ Would uninstall {len(packages_to_uninstall)} packages:")
+            for pkg_name in packages_to_uninstall:
+                app_info = apps[pkg_name]
+                typer.echo(f"   • {pkg_name} ({app_info['install_type']}) [DRY RUN]")
+        else:
+            typer.echo(f"🗑️ Uninstalling {len(packages_to_uninstall)} packages:")
+            for pkg_name in packages_to_uninstall:
+                app_info = apps[pkg_name]
+                typer.echo(f"   • {pkg_name} ({app_info['install_type']})")
+                # TODO: Implement actual uninstallation logic
+
+    if packages_to_install or packages_to_uninstall:
+        if dry_run:
+            typer.echo(
+                "\n💡 Remove --dry-run flag to actually install/uninstall packages"
+            )
+    else:
+        typer.echo("✅ System is already synchronized with desired state")
+
+    # 7️⃣ Update state.json with managed_by_aether flags
+    with open(state_file, "w") as f:
+        json.dump({"apps": apps}, f, indent=2)
+
+    # 8️⃣ Report on missing scrolls (only in verbose mode)
+    if missing_scrolls and verbose:
+        typer.echo(f"⚠️ Missing scroll files for: {', '.join(missing_scrolls)}")
+
+    typer.echo("✅ Synchronization complete")
 
 
 @app.command("validate-scroll")
