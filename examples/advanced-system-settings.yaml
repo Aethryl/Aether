@@ -1,0 +1,222 @@
+# Advanced System Settings Configuration for Aether
+# This example shows comprehensive macOS system configuration
+
+packages:
+  - name: bottom
+    prefer: brew_formula
+  - name: btop
+  - name: git
+    prefer: brew_formula
+  - name: node
+    prefer: brew_formula
+
+settings:
+  macos:
+    # =======================
+    # DOCK CONFIGURATION
+    # =======================
+    com.apple.dock:
+      # Dock appearance
+      tilesize: 48                          # Icon size (16-128, default: 64)
+      magnification: true                   # Enable magnification on hover
+      largesize: 64                        # Magnified icon size
+
+      # Dock behavior
+      autohide: true                       # Auto-hide the dock
+      autohide-delay: 0                    # Delay before hiding (seconds)
+      autohide-time-modifier: 0.5          # Animation speed
+
+      # Dock position and orientation
+      orientation: "left"                  # left, bottom, right
+      pinning: "middle"                    # start, middle, end
+
+      # App management
+      minimize-to-application: true        # Minimize windows into app icon
+      show-recents: false                  # Don't show recent apps
+      show-process-indicators: true        # Show app indicator lights
+
+      # Mission Control integration
+      expose-animation-duration: 0.1       # Faster Mission Control animations
+      dashboard-in-overlay: true           # Dashboard as overlay
+
+    # =======================
+    # FINDER CONFIGURATION
+    # =======================
+    com.apple.finder:
+      # Visibility settings
+      AppleShowAllFiles: true              # Show hidden files
+      ShowPathbar: true                    # Show path bar at bottom
+      ShowStatusBar: true                  # Show status bar at bottom
+      ShowTabView: true                    # Show tab bar
+      ShowSidebar: true                    # Show sidebar
+
+      # Path and title display
+      _FXShowPosixPathInTitle: true        # Show full path in title bar
+      _FXSortFoldersFirst: true           # Folders first in list view
+
+      # Default view settings
+      FXDefaultSearchScope: "SCcf"         # Search current folder by default
+      FXEnableExtensionChangeWarning: false # Don't warn about extension changes
+      FXPreferredViewStyle: "Nlsv"        # List view by default (icnv/clmv/Flwv/Nlsv)
+
+      # New window behavior
+      NewWindowTarget: "PfHm"              # New windows open to home folder
+      NewWindowTargetPath: "file://${HOME}/" # Path for new windows
+
+    # =======================
+    # GLOBAL SYSTEM SETTINGS
+    # =======================
+    NSGlobalDomain:
+      # File system
+      AppleShowAllExtensions: true         # Show all file extensions
+      NSDocumentSaveNewDocumentsToCloud: false # Don't save to iCloud by default
+
+      # Scrolling and input
+      com.apple.swipescrolldirection: false # Disable natural scrolling
+      AppleEnableSwipeNavigateWithScrolls: true # Swipe between pages
+
+      # Keyboard settings
+      InitialKeyRepeat: 12                 # Fast initial key repeat (15 default, 2 fastest)
+      KeyRepeat: 1                         # Fast key repeat (2 default, 1 fastest)
+      ApplePressAndHoldEnabled: false      # Disable press-and-hold for accent characters
+
+      # Mouse and trackpad
+      com.apple.mouse.tapBehavior: 1       # Tap to click for mouse
+      AppleEnableMouseSwipeNavigateWithScrolls: true
+
+      # Interface
+      AppleInterfaceStyle: "Dark"          # Use dark mode
+      AppleReduceDesktopTinting: true      # Reduce desktop tinting
+      _HIHideMenuBar: false                # Don't auto-hide menu bar
+
+      # Text and language
+      AppleLanguages: ["en-US"]            # System language
+      AppleLocale: "en_US"                 # System locale
+      AppleMeasurementUnits: "Inches"      # Measurement units
+      AppleTemperatureUnit: "Fahrenheit"   # Temperature unit
+
+      # Window behavior
+      NSQuitAlwaysKeepsWindows: false      # Don't restore windows when quitting apps
+      NSDisableAutomaticTermination: true  # Disable automatic app termination
+
+    # =======================
+    # SAFARI CONFIGURATION
+    # =======================
+    com.apple.Safari:
+      # Privacy and security
+      WebKitDeveloperExtrasEnabledPreferenceKey: true # Enable develop menu
+      com.apple.Safari.ContentPageGroupIdentifier.WebKit2DeveloperExtrasEnabled: true
+
+      # Interface
+      ShowFullURLInSmartSearchField: true  # Show full URLs
+      IncludeInternalDebugMenu: true       # Enable debug menu
+
+      # Search
+      UniversalSearchEnabled: false        # Disable Spotlight suggestions
+      SuppressSearchSuggestions: true      # Disable search suggestions
+
+    # =======================
+    # SCREENSHOTS
+    # =======================
+    com.apple.screencapture:
+      location: "~/Desktop/Screenshots"    # Screenshot save location
+      type: "png"                          # Screenshot format (png/jpg/tiff/pdf)
+      name: "Screenshot"                   # Screenshot filename prefix
+      include-date: true                   # Include date in filename
+      show-thumbnail: true                 # Show thumbnail after capture
+      disable-shadow: false                # Include window shadows
+
+    # =======================
+    # MENU BAR AND SYSTEM UI
+    # =======================
+    com.apple.systemuiserver:
+      menuExtras:                          # Menu bar extras
+        - "/System/Library/CoreServices/Menu Extras/AirPort.menu"
+        - "/System/Library/CoreServices/Menu Extras/Battery.menu"
+        - "/System/Library/CoreServices/Menu Extras/Clock.menu"
+        - "/System/Library/CoreServices/Menu Extras/Volume.menu"
+
+    # Date and time format in menu bar
+    com.apple.menuextra.clock:
+      DateFormat: "EEE MMM d  h:mm a"      # Custom date/time format
+      FlashDateSeparators: false           # Don't flash separators
+      IsAnalog: false                      # Use digital clock
+
+    # =======================
+    # TRACKPAD SETTINGS
+    # =======================
+    com.apple.driver.AppleBluetoothMultitouch.trackpad:
+      Clicking: 1                          # Enable tap to click
+      DragLock: 0                          # Disable drag lock
+      Dragging: 0                          # Disable dragging without drag lock
+      TrackpadCornerSecondaryClick: 2      # Right click in bottom right corner
+      TrackpadFiveFingerPinchGesture: 2    # Five finger pinch gesture
+      TrackpadFourFingerHorizSwipeGesture: 2 # Four finger horizontal swipe
+      TrackpadFourFingerPinchGesture: 2    # Four finger pinch gesture
+      TrackpadFourFingerVertSwipeGesture: 2 # Four finger vertical swipe
+      TrackpadHandResting: 1               # Enable palm rejection
+      TrackpadHorizScroll: 1               # Enable horizontal scrolling
+      TrackpadMomentumScroll: 1            # Enable momentum scrolling
+      TrackpadPinch: 1                     # Enable pinch gesture
+      TrackpadRightClick: 1                # Enable right click
+      TrackpadRotate: 1                    # Enable rotate gesture
+      TrackpadScroll: 1                    # Enable scrolling
+      TrackpadThreeFingerDrag: 0           # Disable three finger drag
+      TrackpadThreeFingerHorizSwipeGesture: 2 # Three finger horizontal swipe
+      TrackpadThreeFingerTapGesture: 2     # Three finger tap gesture
+      TrackpadThreeFingerVertSwipeGesture: 2 # Three finger vertical swipe
+      TrackpadTwoFingerDoubleTapGesture: 1 # Two finger double tap
+      TrackpadTwoFingerFromRightEdgeSwipeGesture: 3 # Two finger swipe from right edge
+
+    # =======================
+    # ACTIVITY MONITOR
+    # =======================
+    com.apple.ActivityMonitor:
+      OpenMainWindow: true                 # Open main window when launched
+      IconType: 5                          # Show CPU usage in dock icon
+      SortColumn: "CPUUsage"              # Sort by CPU usage
+      SortDirection: 0                     # Descending sort
+
+    # =======================
+    # TEXT EDIT
+    # =======================
+    com.apple.TextEdit:
+      RichText: 0                          # Plain text mode by default
+      PlainTextEncoding: 4                 # UTF-8 encoding
+      PlainTextEncodingForWrite: 4         # UTF-8 for writing
+      CheckSpellingWhileTyping: 0          # Disable spell check
+      CheckGrammarWithSpelling: 0          # Disable grammar check
+      CorrectSpellingAutomatically: 0      # Disable auto-correct
+      SmartQuotes: 0                       # Disable smart quotes
+      SmartDashes: 0                       # Disable smart dashes
+
+    # =======================
+    # TERMINAL
+    # =======================
+    com.apple.Terminal:
+      "Default Window Settings": "Pro"     # Use Pro theme by default
+      "Startup Window Settings": "Pro"     # Use Pro theme for new windows
+
+    # =======================
+    # MAIL
+    # =======================
+    com.apple.mail:
+      DisableReplyAnimations: true         # Disable reply animations
+      DisableSendAnimations: true          # Disable send animations
+      ExpandPrivateAliases: false          # Don't expand private aliases
+      NSUserKeyEquivalents:                # Custom keyboard shortcuts
+        "Send": "^\\U21a9"                 # Cmd+Enter to send
+
+    # =======================
+    # NETWORK AND SHARING
+    # =======================
+    # Enable SSH access (requires admin privileges)
+    com.apple.NetworkSharing:
+      RemoteLogin: 1                       # Enable SSH
+
+    # =======================
+    # ENERGY SETTINGS
+    # =======================
+    com.apple.PowerManagement:
+      # Prevent system sleep when display is off
+      PreventSystemSleep: 1
