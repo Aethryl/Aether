@@ -1,69 +1,59 @@
 {
   "apps": {
-    "bottom": {
-      "install_type": "brew_formula",
-      "version": "0.11.1",
-      "managed_by_aether": true
-    },
-    "btop": {
-      "install_type": "brew_formula",
-      "version": "1.4.4",
-      "managed_by_aether": true
-    },
     "macmon": {
       "install_type": "brew_formula",
       "version": "0.6.1",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "mas": {
       "install_type": "brew_formula",
       "version": "2.3.0",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "nmap": {
       "install_type": "brew_formula",
       "version": "7.97",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "python@3.13": {
       "install_type": "brew_formula",
       "version": "3.13.7",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "uv": {
       "install_type": "brew_formula",
       "version": "0.8.14",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "Elmedia Video Player": {
       "install_type": "macstore",
       "version": "(8.22)",
       "id": "1044549675",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "iMovie": {
       "install_type": "macstore",
       "version": "(10.4.2)",
       "id": "408981434",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "Keynote": {
       "install_type": "macstore",
       "version": "(14.1)",
       "id": "409183694",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "Numbers": {
       "install_type": "macstore",
       "version": "(14.1)",
       "id": "409203825",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "Pages": {
       "install_type": "macstore",
       "version": "(14.1)",
       "id": "409201541",
-      "managed_by_aether": true
+      "managed_by_aether": false
     },
     "LM Studio": {
       "install_type": "dmg",
@@ -88,7 +78,7 @@
     },
     "Zed": {
       "install_type": "dmg",
-      "version": "0.201.7",
+      "version": "0.201.8",
       "path": "/Applications/Zed.app",
       "dmg_source": null,
       "managed_by_aether": false

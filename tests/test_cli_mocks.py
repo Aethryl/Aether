@@ -8,8 +8,8 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from cli import app
-from schemas.state_schema import InstallType
+from aether.cli import app
+from aether.schemas.state_schema import InstallType
 
 
 @pytest.fixture

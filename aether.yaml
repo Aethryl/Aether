@@ -23,3 +23,34 @@ packages:
     prefer: macstore
   - name: Pages
     prefer: macstore
+
+settings:
+  macos:
+    # Dock settings
+    com.apple.dock:
+      tilesize: 64
+      autohide: true
+      orientation: "bottom"
+      minimize-to-application: true
+      show-recents: false
+
+    # Finder settings
+    com.apple.finder:
+      AppleShowAllFiles: true
+      ShowPathbar: true
+      ShowStatusBar: true
+      _FXShowPosixPathInTitle: true
+
+    # Global system settings
+    NSGlobalDomain:
+      AppleShowAllExtensions: true
+      com.apple.swipescrolldirection: false
+      InitialKeyRepeat: 15
+      KeyRepeat: 2
+      _HIHideMenuBar: false
+
+    # Screenshot settings
+    com.apple.screencapture:
+      location: "~/Desktop"
+      type: "png"
+      show-thumbnail: true
