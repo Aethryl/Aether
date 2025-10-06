@@ -35,10 +35,10 @@ def temp_dir():
 
 @pytest.fixture
 def mock_scrolls_dir(temp_dir, monkeypatch):
-    """Mock the SCROLLS_DIR to use temp directory."""
+    """Mock the get_scrolls_directory function to use temp directory."""
     scrolls_dir = temp_dir / "scrolls"
     scrolls_dir.mkdir()
-    monkeypatch.setattr("aether.cli.SCROLLS_DIR", scrolls_dir)
+    monkeypatch.setattr("aether.cli.get_scrolls_directory", lambda: scrolls_dir)
     return scrolls_dir
 
 

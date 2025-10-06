@@ -1,15 +1,8 @@
-from enum import StrEnum
 from typing import Dict, Optional
 
 from pydantic import BaseModel
 
-
-class InstallType(StrEnum):
-    BREW_FORMULA = "brew_formula"
-    BREW_CASK = "brew_cask"
-    MACSTORE = "macstore"
-    DMG = "dmg"
-    MANUAL = "manual"
+from ..constants import InstallType
 
 
 class AppState(BaseModel):

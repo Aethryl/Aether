@@ -10,15 +10,9 @@ from enum import Enum
 from typing import Any, Dict, List, Optional
 
 from rich.console import Console
+from rich.live import Live
 from rich.panel import Panel
-from rich.progress import (
-    BarColumn,
-    MofNCompleteColumn,
-    Progress,
-    SpinnerColumn,
-    TextColumn,
-    TimeElapsedColumn,
-)
+from rich.spinner import Spinner
 from rich.table import Table
 from rich.text import Text
 
@@ -75,7 +69,7 @@ class OutputManager:
     def status_symbol(self, status: Status) -> str:
         """Get symbol for status type."""
         symbols = {
-            Status.SUCCESS: "✓",
+            Status.SUCCESS: "✓",  # Soft checkmark
             Status.ERROR: "✗",
             Status.WARNING: "!",
             Status.INFO: "i",
@@ -126,6 +120,12 @@ class OutputManager:
         """Print a verbose-only message."""
         self.print(message, min_level=OutputLevel.VERBOSE)
 
+    def warning_inline(self, message: str):
+        """Print an inline warning without status symbol."""
+        if self._should_show(OutputLevel.NORMAL):
+            text = Text(f"  warning: {message}", style="dim yellow")
+            self.console.print(text)
+
     def command_start(self, command: str, description: str = ""):
         """Announce the start of a command."""
         if not self._should_show(OutputLevel.NORMAL):
@@ -144,77 +144,73 @@ class OutputManager:
             self.console.print(Text(title, style="bold blue"))
 
     def command_complete(self, summary: Dict[str, Any]):
-        """Show command completion summary."""
+        """Show command completion summary as a single line."""
         if not self._should_show(OutputLevel.NORMAL):
             return
 
-        # Simple summary for normal mode
-        if self.level == OutputLevel.NORMAL:
+        # Build single-line summary
+        parts = []
+
+        if summary.get("installed", 0) > 0:
+            parts.append(f"{summary['installed']} installed")
+        if summary.get("uninstalled", 0) > 0:
+            parts.append(f"{summary['uninstalled']} uninstalled")
+        if summary.get("updated", 0) > 0:
+            parts.append(f"{summary['updated']} updated")
+        if summary.get("settings_applied", 0) > 0:
+            parts.append(f"{summary['settings_applied']} system settings touched")
+        if summary.get("skipped", 0) > 0:
+            parts.append(f"{summary['skipped']} skipped")
+
+        if parts:
+            summary_text = ", ".join(parts)
             if summary.get("success", True):
-                self.success("Operation completed successfully")
+                self.success(f"Completed: {summary_text}")
             else:
-                self.error("Operation completed with errors")
-            return
-
-        # Detailed summary for verbose mode
-        table = Table(
-            title="Operation Summary", show_header=True, header_style="bold magenta"
-        )
-        table.add_column("Metric", style="cyan")
-        table.add_column("Count", justify="right")
-
-        for key, value in summary.items():
-            if key == "success":
-                continue
-
-            # Format key for display
-            display_key = key.replace("_", " ").title()
-            table.add_row(display_key, str(value))
-
-        self.console.print(table)
-
-        if summary.get("success", True):
-            self.success("Operation completed successfully", OutputLevel.VERBOSE)
+                self.error(f"Completed with errors: {summary_text}")
         else:
-            self.error("Operation completed with errors", OutputLevel.VERBOSE)
+            # No operations performed
+            if summary.get("success", True):
+                self.info("No changes needed")
+            else:
+                self.error("Operation failed")
+
+        # Show detailed table only in verbose mode
+        if self.level == OutputLevel.VERBOSE and len(summary) > 2:
+            print()  # Add spacing
+            table = Table(
+                title="Detailed Summary", show_header=True, header_style="bold magenta"
+            )
+            table.add_column("Metric", style="cyan")
+            table.add_column("Count", justify="right")
+
+            for key, value in summary.items():
+                if key in ["success"]:
+                    continue
+                display_key = key.replace("_", " ").title()
+                if isinstance(value, list):
+                    table.add_row(display_key, f"{len(value)} items")
+                else:
+                    table.add_row(display_key, str(value))
+
+            self.console.print(table)
+
+    def step_spinner(self, description: str, delay: float = 0.1):
+        """Show a spinner for a single step operation."""
+        if not self._should_show(OutputLevel.NORMAL):
+            return StepContext(None, description, self)
+
+        spinner = Spinner("dots", text=description, style="blue")
+        return StepContext(spinner, description, self)
 
     @contextmanager
     def progress_context(self, description: str, total: Optional[int] = None):
-        """Context manager for progress tracking."""
+        """Context manager for step-by-step operations with spinners."""
         if not self._should_show(OutputLevel.NORMAL):
-            # For quiet mode, yield a dummy progress object
-            class DummyProgress:
-                def add_task(self, *args, **kwargs):
-                    return 0
-
-                def update(self, *args, **kwargs):
-                    pass
-
-                def advance(self, *args, **kwargs):
-                    pass
-
-            yield DummyProgress()
+            yield DummyStepManager()
             return
 
-        # Configure progress bar columns
-        columns = [
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-        ]
-
-        if total is not None:
-            columns.extend(
-                [
-                    BarColumn(),
-                    MofNCompleteColumn(),
-                ]
-            )
-
-        if self.level == OutputLevel.VERBOSE:
-            columns.append(TimeElapsedColumn())
-
-        with Progress(*columns, console=self.console) as progress:
-            yield progress
+        yield StepManager(self)
 
     def table(
         self,
@@ -343,3 +339,62 @@ def set_operation_tracker():
     """Initialize a fresh operation tracker."""
     global _operation_tracker
     _operation_tracker = OperationTracker()
+
+
+class StepContext:
+    """Context manager for individual step operations with spinner."""
+
+    def __init__(self, spinner, description: str, output_manager):
+        self.spinner = spinner
+        self.description = description
+        self.output = output_manager
+        self.live = None
+
+    def __enter__(self):
+        if self.spinner:
+            self.live = Live(
+                self.spinner, console=self.output.console, refresh_per_second=10
+            )
+            self.live.start()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.live:
+            self.live.stop()
+
+        if exc_type is None:
+            # Success - just show the soft checkmark without status
+            text = Text(f"✓ {self.description}", style="green")
+            self.output.console.print(text)
+        else:
+            # Error occurred
+            text = Text(f"✗ {self.description}", style="red")
+            self.output.console.print(text)
+
+
+class StepManager:
+    """Manages multiple step operations."""
+
+    def __init__(self, output_manager):
+        self.output = output_manager
+
+    def step(self, description: str):
+        """Create a step context with spinner."""
+        return self.output.step_spinner(description)
+
+
+class DummyStepManager:
+    """Dummy step manager for quiet mode."""
+
+    def step(self, description: str):
+        return DummyStepContext()
+
+
+class DummyStepContext:
+    """Dummy step context that does nothing."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        pass

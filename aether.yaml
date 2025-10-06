@@ -25,6 +25,14 @@ packages:
     prefer: macstore
 
 settings:
+  # Package manager preferences (used by 'aether add' command)
+  package_managers:
+    preferences:
+      - brew_formula
+      - brew_cask
+      - macstore
+      - apt
+
   macos:
     # Dock settings
     com.apple.dock:

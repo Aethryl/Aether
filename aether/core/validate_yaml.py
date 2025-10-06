@@ -6,12 +6,12 @@ Dependencies:
     pip install pyyaml pydantic
 """
 
-import os
 import sys
 from pathlib import Path
 
 import yaml
 
+from ..constants import get_config_file_path
 from ..schemas.config_schema import Config
 from ..schemas.scroll_schema import Scroll
 
@@ -53,11 +53,8 @@ def validate_config_file(file_path: Path):
 
 if __name__ == "__main__":
     # Default config location
-    if os.getenv("DEV_DIR", "").lower() in ["true", "1", "yes"]:
-        print("Using local aether.yml in current directory")
-        config_file = Path.cwd() / "aether.yaml"
-    else:
-        config_file = Path.home() / ".config/aether/aether.yaml"
+    config_file = get_config_file_path()
+    print(f"Using config file: {config_file}")
 
     # Allow override via CLI arg
     if len(sys.argv) > 1:

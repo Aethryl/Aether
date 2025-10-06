@@ -7,6 +7,14 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
+from aether.constants import (
+    CONFIG_FILE_NAME,
+    SCROLLS_DIR_NAME,
+    STATE_FILE_NAME,
+    YAML_EXTENSION,
+    InstallType,
+)
+
 
 @pytest.fixture
 def runner():
@@ -28,15 +36,15 @@ def mock_dev_environment(temp_dir, monkeypatch):
     monkeypatch.setattr("pathlib.Path.cwd", lambda: temp_dir)
 
     # Create scrolls directory
-    scrolls_dir = temp_dir / "scrolls"
+    scrolls_dir = temp_dir / SCROLLS_DIR_NAME
     scrolls_dir.mkdir()
-    monkeypatch.setattr("aether.cli.SCROLLS_DIR", scrolls_dir)
+    monkeypatch.setattr("aether.cli.get_scrolls_directory", lambda: scrolls_dir)
 
     return {
         "temp_dir": temp_dir,
         "scrolls_dir": scrolls_dir,
-        "state_file": temp_dir / "state.json",
-        "config_file": temp_dir / "aether.yaml",
+        "state_file": temp_dir / STATE_FILE_NAME,
+        "config_file": temp_dir / CONFIG_FILE_NAME,
     }
 
 
@@ -46,17 +54,17 @@ def sample_state_data():
     return {
         "apps": {
             "git": {
-                "install_type": "brew_formula",
+                "install_type": InstallType.BREW_FORMULA,
                 "version": "2.39.0",
                 "managed_by_aether": True,
             },
             "visual-studio-code": {
-                "install_type": "brew_cask",
+                "install_type": InstallType.BREW_CASK,
                 "version": "1.75.0",
                 "managed_by_aether": True,
             },
             "xcode": {
-                "install_type": "macstore",
+                "install_type": InstallType.MACSTORE,
                 "id": "497799835",
                 "managed_by_aether": False,
             },
@@ -365,7 +373,7 @@ def create_scroll_file():
     """Factory fixture to create scroll files."""
 
     def _create_scroll_file(scrolls_dir, name, content):
-        scroll_file = scrolls_dir / f"{name}.yaml"
+        scroll_file = scrolls_dir / f"{name}{YAML_EXTENSION}"
         with open(scroll_file, "w") as f:
             yaml.dump(content, f)
         return scroll_file
@@ -420,40 +428,38 @@ def ensure_test_environment(
     monkeypatch.setattr("pathlib.Path.cwd", lambda: temp_dir)
 
     # Create scrolls directory
-    scrolls_dir = temp_dir / "scrolls"
+    scrolls_dir = temp_dir / SCROLLS_DIR_NAME
     scrolls_dir.mkdir(exist_ok=True)
-    monkeypatch.setattr("aether.cli.SCROLLS_DIR", scrolls_dir)
+    monkeypatch.setattr("aether.cli.get_scrolls_directory", lambda: scrolls_dir)
 
     # Create test scroll files
     git_scroll = {
         "name": "git",
         "description": "Distributed version control system",
-        "default": "brew_formula",
-        "installs": [{"type": "brew_formula", "name": "git"}],
+        "installs": [{"type": InstallType.BREW_FORMULA, "name": "git"}],
     }
-    with open(scrolls_dir / "git.yaml", "w") as f:
+    with open(scrolls_dir / f"git{YAML_EXTENSION}", "w") as f:
         yaml.dump(git_scroll, f)
 
     vscode_scroll = {
         "name": "visual-studio-code",
         "description": "Code editor",
-        "default": "brew_cask",
-        "installs": [{"type": "brew_cask", "name": "visual-studio-code"}],
+        "installs": [{"type": InstallType.BREW_CASK, "name": "visual-studio-code"}],
     }
-    with open(scrolls_dir / "visual-studio-code.yaml", "w") as f:
+    with open(scrolls_dir / f"visual-studio-code{YAML_EXTENSION}", "w") as f:
         yaml.dump(vscode_scroll, f)
 
     # Create state file with sample data
-    state_file = temp_dir / "state.json"
+    state_file = temp_dir / STATE_FILE_NAME
     state_data = {
         "apps": {
             "git": {
-                "install_type": "brew_formula",
+                "install_type": InstallType.BREW_FORMULA,
                 "version": "2.39.0",
                 "managed_by_aether": True,
             },
             "visual-studio-code": {
-                "install_type": "brew_cask",
+                "install_type": InstallType.BREW_CASK,
                 "version": "1.75.0",
                 "managed_by_aether": True,
             },
@@ -468,7 +474,7 @@ def ensure_test_environment(
         json.dump(state_data, f)
 
     # Create config file with sample data
-    config_file = temp_dir / "aether.yaml"
+    config_file = temp_dir / CONFIG_FILE_NAME
     config_data = {
         "packages": [
             {"name": "git"},

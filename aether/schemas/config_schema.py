@@ -26,6 +26,11 @@ class MacAppStore(BaseModel):
     app_id: int
 
 
+class AptPackage(BaseModel):
+    type: InstallType = InstallType.APT
+    name: str
+
+
 class DMGInstall(BaseModel):
     type: InstallType = InstallType.DMG
     url: HttpUrl
@@ -38,7 +43,9 @@ class ManualInstall(BaseModel):
     uninstall: Optional[UninstallScript] = None
 
 
-InstallMethod = Union[BrewFormula, BrewCask, MacAppStore, DMGInstall, ManualInstall]
+InstallMethod = Union[
+    BrewFormula, BrewCask, MacAppStore, AptPackage, DMGInstall, ManualInstall
+]
 
 # -----------------------------
 # Package Definition
@@ -88,9 +95,19 @@ class DotfilesSettings(BaseModel):
     files: Optional[List[Dotfile]] = None
 
 
+class PackageManagerPreferences(BaseModel):
+    """Define the preference order for package managers."""
+
+    preferences: List[InstallType]
+
+    class Config:
+        extra = "forbid"
+
+
 class Settings(BaseModel):
     macos: Optional[MacOSSettings] = None
     dotfiles: Optional[DotfilesSettings] = None
+    package_managers: Optional[PackageManagerPreferences] = None
 
 
 # -----------------------------

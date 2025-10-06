@@ -6,19 +6,21 @@ DEV_DIR=True → use ./state.json in the current working directory.
 """
 
 import json
-import os
 import plistlib
 import subprocess
 from pathlib import Path
 
-from ..schemas.state_schema import InstallType
+from ..constants import (
+    APP_BUNDLE_EXTENSION,
+    MACOS_APPLICATIONS_DIR,
+    MACOS_USER_APPLICATIONS_DIR,
+    InstallType,
+    get_state_file_path,
+)
 
-# Check environment variable
-if os.getenv("DEV_DIR", "").lower() in ["true", "1", "yes"]:
-    print("Using ./state.json")
-    STATE_FILE = Path.cwd() / "state.json"
-else:
-    STATE_FILE = Path.home() / ".config" / "aether" / "state.json"
+# Get state file path from constants
+STATE_FILE = get_state_file_path()
+print(f"Using {STATE_FILE}")
 
 
 def run_cmd(cmd: list[str]) -> str:
@@ -111,8 +113,8 @@ def is_probably_dmg(app_path: Path) -> bool:
 def discover_app_bundles(known: set) -> dict:
     """Detect .app bundles not tracked by brew/mas."""
     apps = {}
-    app_paths = list(Path("/Applications").glob("*.app")) + list(
-        Path.home().joinpath("Applications").glob("*.app")
+    app_paths = list(MACOS_APPLICATIONS_DIR.glob(f"*{APP_BUNDLE_EXTENSION}")) + list(
+        MACOS_USER_APPLICATIONS_DIR.glob(f"*{APP_BUNDLE_EXTENSION}")
     )
 
     for app_path in app_paths:
