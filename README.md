@@ -5,6 +5,8 @@ A declarative CLI for managing packages and system settings from a single `aethe
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/)
 
+**Status: early work in progress (0.1.0).** Commands, config format and scroll schema all still change without notice, and the scroll library is close to empty. Usable to try out, not to depend on.
+
 macOS only in practice: installs go through Homebrew and `mas`, and settings are written with `defaults`.
 
 ## Install
